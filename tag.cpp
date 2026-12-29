@@ -248,17 +248,32 @@ void Tag::setValue(QVariant value, qint64 msSinceEpoc)
 		{
 			if(isArray_)
 			{
-				const auto list = value.toList();
+				const auto &list = value.toList();
 				for(const auto &v : list)
 				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eTime>(v.toLongLong());
+					Value val;
+					if(v.metaType().id() == QMetaType::QDateTime)
+					{
+						val.set<TagType::eTime>(v.toDateTime().toMSecsSinceEpoch());
+					}
+					else
+					{
+						val.set<TagType::eTime>(v.toLongLong());
+					}
+					tagValue_.push_back(val);
 				}
 			}
 			else
 			{
 				tagValue_.push_back(Value());
-				tagValue_.front().set<TagType::eTime>(value.toLongLong());
+				if(value.metaType().id() == QMetaType::QDateTime)
+				{
+					tagValue_.front().set<TagType::eTime>(value.toDateTime().toMSecsSinceEpoch());
+				}
+				else
+				{
+					tagValue_.front().set<TagType::eTime>(value.toLongLong());
+				}
 			}
 		}
 		else
@@ -269,18 +284,28 @@ void Tag::setValue(QVariant value, qint64 msSinceEpoc)
 					return;
 
 				tagValue_.clear();
-				for(const auto &v : value.toList())
+				const auto &list = value.toList();
+				for(const auto &v : list)
 				{
 					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eTime>(v.toLongLong());
+					if(v.metaType().id() == QMetaType::QDateTime)
+					{
+						tagValue_.back().set<TagType::eTime>(v.toDateTime().toMSecsSinceEpoch());
+					}
+					else
+					{
+						tagValue_.back().set<TagType::eTime>(v.toLongLong());
+					}
 				}
 			}
 			else
 			{
-				if(tagValue_[0] == value.toLongLong())
+				auto v = value.metaType().id() == QMetaType::QDateTime ? value.toDateTime().toMSecsSinceEpoch() : value.toLongLong();
+
+				if(tagValue_[0] == v)
 					return;
 
-				tagValue_[0].set<TagType::eTime>(value.toLongLong());
+				tagValue_[0].set<TagType::eTime>(v);
 			}
 		}
     }
