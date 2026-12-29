@@ -18,6 +18,7 @@ along with Foobar.  If not, see <https://www.gnu.org/licenses/>.*/
 #include "tagvalue.h"
 
 #include "util/json.h"
+#include <util/tagvalue.h>
 #include <QMetaType>
 #include <QVariant>
 
@@ -564,6 +565,31 @@ QString Tag::getValueAsString() const
         break;
     }
     Q_UNREACHABLE();
+}
+
+QString Tag::getArrayAsString(int maxElements) const
+{
+	QString arrayString;
+
+	std::ranges::for_each(tagValue_ | std::ranges::views::take(maxElements), [&arrayString](const auto &tagValue)
+		{
+			auto str = util::tagvalue::tagValue_toString(tagValue);
+			if(arrayString.isEmpty())
+			{
+				arrayString.append("[");
+				arrayString.append(str);
+			}
+			else
+			{
+				arrayString.append(" ,");
+				arrayString.append(str);
+			}
+		});
+	if(arrayString.isEmpty())
+		arrayString.append("[");
+
+	arrayString.append("]");
+	return arrayString;
 }
 
 unsigned int Tag::size() const

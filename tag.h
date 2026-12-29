@@ -70,6 +70,7 @@ public:
     QDateTime getTimeValue() const;
     QString enumValue(int value) const;
     QString getValueAsString() const;
+	QString getArrayAsString(int maxElements) const;
 
 	// getters for array
 	unsigned int size() const;
