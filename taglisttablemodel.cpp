@@ -106,25 +106,32 @@ QVariant TagListTableModel::data(const QModelIndex &index, int role) const
         }
         case eValue:
         {
-            if(tag->getType() == TagType::eDouble)
-                return tag->getDoubleValue();
-            else if(tag->getType() == TagType::eInt)
-            {
-                int value = tag->getIntValue();
-                QString enumStr = tag->enumValue(value);
-                if(!enumStr.isEmpty())
-                    return enumStr;
+			if(tag->isArray())
+			{
+				return tag->getArrayAsString(5);
+			}
+			else
+			{
+				if(tag->getType() == TagType::eDouble)
+					return tag->getDoubleValue();
+				else if(tag->getType() == TagType::eInt)
+				{
+					int value = tag->getIntValue();
+					QString enumStr = tag->enumValue(value);
+					if(!enumStr.isEmpty())
+						return enumStr;
 
-                return value;
-            }
-            else if(tag->getType() == TagType::eBool)
-                return tag->getBoolValue();
-            else if(tag->getType() == TagType::eString)
-                return tag->getStringValue();
-            else if(tag->getType() == TagType::eTime)
-                return tag->getTimeValue().toString(tag->getTimeStampFormat());
-            else
-                Q_UNREACHABLE();
+					return value;
+				}
+				else if(tag->getType() == TagType::eBool)
+					return tag->getBoolValue();
+				else if(tag->getType() == TagType::eString)
+					return tag->getStringValue();
+				else if(tag->getType() == TagType::eTime)
+					return tag->getTimeValue().toString(tag->getTimeStampFormat());
+				else
+					Q_UNREACHABLE();
+			}
         }
         case eTimeStamp:
             return tag->getTimeStamp();
