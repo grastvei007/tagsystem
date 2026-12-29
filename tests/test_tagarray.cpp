@@ -4,6 +4,7 @@
 
 #include <QString>
 #include <QList>
+#include <QVariant>
 
 #include <tag.h>
 #include <taglist.h>
@@ -83,4 +84,48 @@ TEST_P(TestTagParamArray, createArrayTags_verifySize) {
 	auto *tag =TagList::sGetInstance().createTag(param.subsystem, param.name, param.type, param.value, param.description, param.isArray);
 
 	EXPECT_EQ(tag->size(), param.value.toList().size());
+}
+
+
+TEST_P(TestTagParamArray, createArrayTags_convertToStringArray) {
+	TestTagParam param = GetParam();
+	auto *tag =TagList::sGetInstance().createTag(param.subsystem, param.name, param.type, param.value, param.description, param.isArray);
+
+	const int elements = 5;
+	auto str = tag->getArrayAsString(elements);
+	EXPECT_EQ(str.front(), "[");
+	EXPECT_EQ(str.back(), "]");
+
+	str.removeFirst();
+	str.removeLast();
+	str.replace(" ", "");
+	auto list = str.split(",");
+
+	for(int index = 0; index < param.value.toList().size(); ++index)
+	{
+		auto value = param.value.toList().at(index);
+		if(param.type == TagType::eBool)
+		{
+			if(value.toBool())
+			{
+				EXPECT_EQ(list.at(index), "True");
+			}
+			else
+			{
+				EXPECT_EQ(list.at(index), "False");
+			}
+		}
+		else if(param.type == TagType::eTime)
+		{
+			auto ms = value.toDateTime().toMSecsSinceEpoch();
+
+			EXPECT_EQ(QString::number(ms), list.at(index));
+		}
+		// double, int, string
+		else
+		{
+			EXPECT_EQ(list.at(index), value.toString());
+		}
+	}
+
 }
