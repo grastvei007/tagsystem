@@ -31,5 +31,57 @@ QString tagValue_toString(const Value &value)
 	Q_UNREACHABLE();
 }
 
+std::optional<Value> toTagValue(const QVariant &variant)
+{
+	switch (variant.metaType().id()) {
+		case QMetaType::Double:
+			{
+				bool ok;
+				Value value;
+				value.set<TagType::eDouble>(variant.toDouble(&ok));
+				if(ok)
+					return value;
+				break;
+			}
+		case QMetaType::Int:
+			{
+				bool ok;
+				Value value;
+				value.set<TagType::eInt>(variant.toInt(&ok));
+				if(ok)
+					return value;
+				break;
+			}
+		case QMetaType::Bool:
+			{
+				Value value;
+				value.set<TagType::eBool>(variant.toBool());
+				return value;
+			}
+		case QMetaType::QString:
+			{
+				Value value;
+				value.set<TagType::eString>(variant.toString());
+				return value;
+			}
+		case QMetaType::QDateTime:
+			{
+				Value value;
+				value.set<TagType::eTime>(variant.toDateTime().toMSecsSinceEpoch());
+				return value;
+			}
+		case QMetaType::LongLong:
+			{
+				Value value;
+				value.set<TagType::eTime>(variant.toLongLong());
+				return value;
+			}
+		default:
+			break;
+	}
+
+	return {};
+}
+
 
 } // end namespace
