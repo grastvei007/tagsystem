@@ -140,6 +140,11 @@ public:
 		return false;
 	}
 
+	bool operator==(const Value &other) const
+	{
+		return other.value_ == value_;
+	}
+
 private:
 	tagValue_t value_;
 };
