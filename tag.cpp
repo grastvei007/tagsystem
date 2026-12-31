@@ -59,261 +59,55 @@ void Tag::setEnumValues(const EnumMap &map)
 
 void Tag::setValue(QVariant value, qint64 msSinceEpoc)
 {
-    // validate value based on type
-	if(type_ == TagType::eDouble
-		&& (value.metaType().id() == QMetaType::Double || value.metaType().id() == QMetaType::QVariantList))
-    {
-		if(tagValue_.empty())
+	if(value.metaType().id() == QMetaType::QVariantList)
+	{
+		const auto &list = value.toList();
+		tagValue_.clear();
+		for(const auto &elm : list)
 		{
-			if(isArray_)
+			if(auto tagValue = util::tagvalue::toTagValue(elm); tagValue.has_value())
 			{
-				auto list = value.toList();
-				for(auto &v : list)
+				if(tagValue.value().is(type_))
 				{
-					Value val;
-					val.set<TagType::eDouble>(v.toDouble());
-					tagValue_.push_back(val);
-				}
-			}
-			else
-			{
-				Value val;
-				val.set<TagType::eDouble>(value.toDouble());
-				tagValue_.push_back(val);
-			}
-		}
-		else
-		{
-			if(isArray_)
-			{
-				if(isEqual(value.toList()))
-					return;
-
-				tagValue_.clear();
-				auto list = value.toList();
-				for(auto &v : list)
-				{
-					Value val;
-					val.set<TagType::eDouble>(v.toDouble());
-					tagValue_.push_back(val);
-				}
-			}
-			else
-			{
-				if(tagValue_[0] == value.toDouble())
-					return;
-
-				tagValue_[0].set<TagType::eDouble>(value.toDouble());
-			}
-		}
-    }
-	else if(type_ == TagType::eInt
-			 && (value.metaType().id() == QMetaType::Int || value.metaType().id() == QMetaType::QVariantList))
-    {
-		if(tagValue_.empty())
-		{
-			if(isArray_)
-			{
-				const auto list = value.toList();
-				for(const auto &v : list)
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eInt>(v.toInt());
-				}
-			}
-			else
-			{
-				tagValue_.push_back(Value());
-				tagValue_.front().set<TagType::eInt>(value.toInt());
-			}
-		}
-		else
-		{
-			if(isArray_)
-			{
-				const auto list = value.toList();
-
-				if(isEqual(list))
-					return;
-
-				tagValue_.clear();
-				for(const auto &v : list)
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eInt>(v.toInt());
-				}
-			}
-			else
-			{
-				int newValue = value.toInt();
-				if(tagValue_[0] == newValue)
-					return;
-				else
-				{
-					tagValue_[0].set<TagType::eInt>(newValue);
+					tagValue_.push_back(tagValue.value());
 				}
 			}
 		}
-    }
-	else if(type_ == TagType::eBool
-		&& (value.metaType().id()  == QMetaType::Bool || value.metaType().id() == QMetaType::QVariantList))
-    {
-		if(tagValue_.empty())
-		{
-			if(isArray_)
-			{
-				const auto list = value.toList();
-				for(const auto &v : list)
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eBool>(v.toBool());
-				}
-			}
-			else
-			{
-				tagValue_.push_back(Value());
-				tagValue_.front().set<TagType::eBool>(value.toBool());
-			}
-		}
-		else
-		{
-			if(isArray_)
-			{
-				if(isEqual(value.toList()))
-					return;
 
-				tagValue_.clear();
-				for(const auto &v : value.toList())
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eBool>(v.toBool());
-				}
-			}
-			else
-			{
-				if(tagValue_[0] == value.toBool())
-					return;
-
-				tagValue_[0].set<TagType::eBool>(value.toBool());
-			}
-		}
-    }
-	else if(type_ == TagType::eString
-		&& (value.metaType().id() == QMetaType::QString || value.metaType().id() == QMetaType::QVariantList))
-    {
-		if(tagValue_.empty())
+	}
+	else
+	{
+		if(auto tagValue = util::tagvalue::toTagValue(value); tagValue.has_value())
 		{
-			if(isArray_)
+			if(!tagValue.value().is(type_))
 			{
-				const auto list = value.toList();
-				for(const auto &v : list)
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eString>(v.toString());
-				}
+				qWarning() << "Invalid value type";
+				return;
 			}
-			else
-			{
-				tagValue_.push_back(Value());
-				tagValue_.front().set<TagType::eString>(value.toString());
-			}
-		}
-		else
-		{
-			if(isArray_)
-			{
-				if(isEqual(value.toList()))
-					return;
 
-				tagValue_.clear();
-				for(const auto &v : value.toList())
-				{
-					tagValue_.push_back(Value());
-					tagValue_.back().set<TagType::eString>(v.toString());
-				}
+			if(tagValue_.empty())
+			{
+				tagValue_.push_back(tagValue.value());
 			}
 			else
 			{
-				if(tagValue_[0] == value.toString())
+				if(tagValue_.front() == tagValue)
+				{
 					return;
-
-				tagValue_[0].set<TagType::eString>(value.toString());
-			}
-		}
-    }
-	else if(type_ == TagType::eTime
-		&& (value.metaType().id() == QMetaType::LongLong || value.metaType().id() == QMetaType::QDateTime  || value.metaType().id() == QMetaType::QVariantList))
-    {
-		if(tagValue_.empty())
-		{
-			if(isArray_)
-			{
-				const auto &list = value.toList();
-				for(const auto &v : list)
-				{
-					Value val;
-					if(v.metaType().id() == QMetaType::QDateTime)
-					{
-						val.set<TagType::eTime>(v.toDateTime().toMSecsSinceEpoch());
-					}
-					else
-					{
-						val.set<TagType::eTime>(v.toLongLong());
-					}
-					tagValue_.push_back(val);
-				}
-			}
-			else
-			{
-				tagValue_.push_back(Value());
-				if(value.metaType().id() == QMetaType::QDateTime)
-				{
-					tagValue_.front().set<TagType::eTime>(value.toDateTime().toMSecsSinceEpoch());
 				}
 				else
 				{
-					tagValue_.front().set<TagType::eTime>(value.toLongLong());
+					tagValue_[0] = tagValue.value();
 				}
 			}
 		}
 		else
 		{
-			if(isArray_)
-			{
-				if(isEqual(value.toList()))
-					return;
-
-				tagValue_.clear();
-				const auto &list = value.toList();
-				for(const auto &v : list)
-				{
-					tagValue_.push_back(Value());
-					if(v.metaType().id() == QMetaType::QDateTime)
-					{
-						tagValue_.back().set<TagType::eTime>(v.toDateTime().toMSecsSinceEpoch());
-					}
-					else
-					{
-						tagValue_.back().set<TagType::eTime>(v.toLongLong());
-					}
-				}
-			}
-			else
-			{
-				auto v = value.metaType().id() == QMetaType::QDateTime ? value.toDateTime().toMSecsSinceEpoch() : value.toLongLong();
-
-				if(tagValue_[0] == v)
-					return;
-
-				tagValue_[0].set<TagType::eTime>(v);
-			}
+			qWarning() << "Set invalid value type to tag: " << getFullName();
+			return;
 		}
-    }
-    else
-    {
-        qWarning() << "Set invalid value type to tag: " << getFullName();
-        return;
-    }
+	}
+
 
     if(msSinceEpoc < 0)
     {

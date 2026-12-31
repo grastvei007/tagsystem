@@ -71,6 +71,11 @@ public:
 		return std::get<typename TagValue<V>::tagType>(value_);
 	}
 
+	bool is(TagType type) const
+	{
+		return value_.index() == static_cast<int>(type);
+	}
+
 	template<TagType V>
 	bool is() const
 	{
