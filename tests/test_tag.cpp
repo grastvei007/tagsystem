@@ -313,3 +313,51 @@ TEST_P(TestTagParameter, setValueToTag_expectValuChanged)
 
     EXPECT_TRUE(tag->isUpdated());
 }
+
+
+TEST_P(TestTagParameter, setWrongValueToTag_expectValuNotUpdated)
+{
+	TagParam param = GetParam();
+	auto *tag = createTag(param);
+	tag->resetUpdateFlag();
+
+	switch (tag->getType())
+	{
+		case TagType::eBool:
+			{
+				double value = 10.0;
+				tag->setValue(value);
+				break;
+			}
+		case TagType::eDouble:
+			{
+				int value = 4;
+				tag->setValue(value);
+				break;
+			}
+		case TagType::eInt:
+			{
+				bool value = true;
+				tag->setValue(value);
+				break;
+			}
+		case TagType::eString:
+			{
+				int value = 4;
+				tag->setValue(value);
+				break;
+			}
+		case TagType::eTime:
+			{
+				QString value("test");
+				tag->setValue(value);
+				break;
+			}
+		case TagType::eUnknown:
+		defalut:
+			EXPECT_TRUE(false) << "Invalid tag type";
+			break;
+	}
+
+	EXPECT_FALSE(tag->isUpdated());
+}
